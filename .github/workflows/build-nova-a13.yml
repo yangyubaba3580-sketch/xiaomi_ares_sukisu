@@ -1,0 +1,34 @@
+name: Build Kernel -- SukiSU-Nova A13 (PR8 recipe)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential bc bison flex libelf-dev libssl-dev libncurses-dev liblz4-tool cpio xz-utils git patch curl p7zip-full libarchive-tools
+
+      - name: Download inputs
+        run: |
+          mkdir -p inputs
+          curl -fL --retry 3 https://codeload.github.com/MerCuJerry/android_kernel_aresin/tar.gz/119324ec6a6fb551720a606c57d566e89aa306b5 -o inputs/ares-kernel-T.tar.gz
+          curl -fL --retry 3 https://codeload.github.com/SukiSU-Nova/SukiSU-Nova/tar.gz/4bec532dd447e2852aa8932afa768255350c103a -o inputs/nova.tar.gz
+          curl -fL --retry 3 https://github.com/Mandi-Sa/clang/releases/download/amd64-kernel-arm_static-22/llvm22.0.0-binutils2.44_amd64-kernel-arm_static-20251116.7z -o inputs/llvm22.7z
+
+      - name: Build
+        run: bash build-nova-a13.sh inputs "$GITHUB_WORKSPACE/build-nova-a13"
+
+      - name: Upload boot image
+        uses: actions/upload-artifact@v4
+        with:
+          name: boot-ares-a13-nova
+          path: |
+            build-nova-a13/boot-ares-a13-nova.img
+            build-nova-a13/SHA256SUMS.txt
+          compression-level: 9
